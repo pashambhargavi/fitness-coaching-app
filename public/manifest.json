@@ -1,0 +1,16 @@
+{
+  "name": "FitPulse Coaching Platform",
+  "short_name": "FitPulse",
+  "description": "Custom-branded fitness, nutrition coaching, and client accountability platform.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}

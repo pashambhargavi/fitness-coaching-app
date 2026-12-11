@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("CLIENT") // CLIENT | TRAINER | ADMIN
+  avatarUrl    String?
+  trainerId    String?
+  trainer      User?    @relation("TrainerClients", fields: [trainerId], references: [id])
+  clients      User[]   @relation("TrainerClients")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  clientProfile        ClientProfile?
+  assessments          NutritionAssessment[]
+  ebooks               Ebook[]
+  mealLogs             MealLog[]
+  habits               Habit[]
+  habitLogs            HabitLog[]
+  weeklyCheckIns       WeeklyCheckIn[]
+  bodyMeasurements     BodyMeasurement[]
+  transformationPhotos TransformationPhoto[]
+  sentMessages         Message[]             @relation("SentMessages")
+  receivedMessages     Message[]             @relation("ReceivedMessages")
+  reminders            Reminder[]
+  contentItems         ContentItem[]
+}
+
+model ClientProfile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone               String?
+  age                 Int?
+  gender              String?  // MALE | FEMALE | OTHER
+  heightCm            Float?
+  startingWeightKg    Float?
+  targetWeightKg      Float?
+  primaryGoal         String?  // FAT_LOSS | MUSCLE_GAIN | MAINTENANCE | ATHLETIC_PERFORMANCE
+  activityLevel       String?  // SEDENTARY | LIGHT | MODERATE | ACTIVE | VERY_ACTIVE
+  targetCalories      Int?
+  proteinGrams        Int?
+  carbsGrams          Int?
+  fatsGrams           Int?
+  onboardingCompleted Boolean  @default(false)
+  timezone            String   @default("America/New_York")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model NutritionAssessment {
+  id                String   @id @default(cuid())
+  clientId          String
+  client            User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  dietaryPreference String   // OMNIVORE | VEGETARIAN | VEGAN | KETO | PALEO | MEDITERRANEAN
+  allergies         String?
+  medicalConditions String?
+  mealsPerDay       Int      @default(3)
+  cookingSkill      String   @default("INTERMEDIATE") // BEGINNER | INTERMEDIATE | ADVANCED
+  waterIntakeLiters Float?
+  sleepHours        Float?
+  stressLevel       Int?     // 1-10
+  biggestChallenge  String?
+  motivationNote    String?
+  submittedAt       DateTime @default(now())
+}
+
+model Ebook {
+  id          String   @id @default(cuid())
+  clientId    String
+  client      User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title       String
+  summary     String?
+  contentJson String
+  pdfUrl      String?
+  status      String   @default("READY") // GENERATING | READY | FAILED
+  generatedAt DateTime @default(now())
+}
+
+model MealLog {
+  id              String   @id @default(cuid())
+  clientId        String
+  client          User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  mealType        String   // BREAKFAST | LUNCH | DINNER | SNACK
+  title           String
+  notes           String?
+  photoUrl        String?
+  calories        Int?
+  proteinGrams    Int?
+  carbsGrams      Int?
+  fatsGrams       Int?
+  trainerFeedback String?
+  loggedAt        DateTime @default(now())
+}
+
+model Habit {
+  id          String     @id @default(cuid())
+  clientId    String
+  client      User       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title       String
+  targetValue String?
+  unit        String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  logs        HabitLog[]
+}
+
+model HabitLog {
+  id        String   @id @default(cuid())
+  habitId   String
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  clientId  String
+  client    User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  date      String   // YYYY-MM-DD
+  completed Boolean  @default(false)
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@unique([habitId, date])
+}
+
+model WeeklyCheckIn {
+  id             String    @id @default(cuid())
+  clientId       String
+  client         User      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  weekStartDate  String    // YYYY-MM-DD
+  weightKg       Float?
+  adherenceScore Int       // 1-10
+  energyScore    Int       // 1-10
+  sleepQuality   Int       // 1-10
+  wins           String?
+  challenges     String?
+  trainerReview  String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model BodyMeasurement {
+  id         String   @id @default(cuid())
+  clientId   String
+  client     User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  weightKg   Float
+  bodyFatPct Float?
+  waistCm    Float?
+  chestCm    Float?
+  hipsCm     Float?
+  armsCm     Float?
+  thighsCm   Float?
+  recordedAt DateTime @default(now())
+}
+
+model TransformationPhoto {
+  id                 String   @id @default(cuid())
+  clientId           String
+  client             User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  angle              String   // FRONT | SIDE | BACK
+  phase              String   // BEFORE | PROGRESS | AFTER
+  photoUrl           String
+  weightKg           Float?
+  notes              String?
+  isVisibleToTrainer Boolean  @default(true)
+  takenAt            DateTime @default(now())
+}
+
+model Message {
+  id         String    @id @default(cuid())
+  senderId   String
+  sender     User      @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User      @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  content    String
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+model Reminder {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String    // HABIT | MEAL | CHECKIN | HYDRATION
+  title      String
+  timeOfDay  String    // e.g. "09:00"
+  channel    String    @default("IN_APP") // IN_APP | EMAIL | PUSH
+  enabled    Boolean   @default(true)
+  lastSentAt DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+model ContentItem {
+  id          String   @id @default(cuid())
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title       String
+  category    String   // NUTRITION | WORKOUT | MINDSET | RECIPE
+  body        String
+  mediaUrl    String?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
