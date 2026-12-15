@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
-import crypto from "crypto";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const ALLOWED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+import { fileToDataUrl } from "@/lib/upload";
 
 export async function GET(request: Request) {
   const session = await getSessionUser();
@@ -55,40 +50,22 @@ export async function POST(request: Request) {
       );
     }
 
-    if (file.size > MAX_PHOTO_BYTES) {
+    let photoUrl: string;
+    try {
+      photoUrl = await fileToDataUrl(file);
+    } catch (err) {
       return NextResponse.json(
-        { error: "Photo must be 5MB or smaller." },
+        { error: err instanceof Error ? err.message : "Invalid photo upload." },
         { status: 400 }
       );
     }
-
-    const ext = path.extname(file.name).toLowerCase() || ".jpg";
-    if (!ALLOWED_EXT.has(ext)) {
-      return NextResponse.json(
-        { error: "Only JPG, PNG, or WebP images are supported." },
-        { status: 400 }
-      );
-    }
-
-    const uploadDir = path.join(
-      process.cwd(),
-      "public",
-      "uploads",
-      "transformations"
-    );
-    await mkdir(uploadDir, { recursive: true });
-    const filename = `${session.userId}-${crypto.randomUUID()}${ext}`;
-    await writeFile(
-      path.join(uploadDir, filename),
-      Buffer.from(await file.arrayBuffer())
-    );
 
     const photo = await prisma.transformationPhoto.create({
       data: {
         clientId: session.userId,
         angle,
         phase,
-        photoUrl: `/uploads/transformations/${filename}`,
+        photoUrl,
         weightKg: weightKg && Number.isFinite(weightKg) ? weightKg : null,
         notes,
         isVisibleToTrainer,

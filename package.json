@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts && next build",
     "start": "next start",
     "start:cloud": "prisma db push --skip-generate && tsx prisma/seed.ts && next start",
     "postinstall": "prisma generate",
